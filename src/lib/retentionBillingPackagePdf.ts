@@ -1,5 +1,5 @@
 import { docBytes, mergePdfSources, downloadPdfBlob } from "@/lib/billingPackagePdf";
-import { buildRetentionReleaseCoverDoc, RetentionReleaseCoverData } from "@/lib/retentionReleaseCoverPdf";
+import { buildRetentionReleaseCoverDoc, buildRetentionReleaseDetailDoc, RetentionReleaseCoverData, RetentionReleaseDetailLine } from "@/lib/retentionReleaseCoverPdf";
 import { buildLienWaiverDoc, LienWaiverData, LienWaiverKind } from "@/lib/lienWaiverPdf";
 import { formatRetentionInvoiceNumber, parseRetentionReleaseAudit, RetentionRelease } from "@/lib/retentionReleasesDb";
 import { loadLogoForPdf, LogoData } from "@/lib/invoiceCoverPdf";
@@ -11,12 +11,17 @@ import { fetchApplicationOptions } from "@/lib/sovLineItemsDb";
 
 export type RetentionBillingPackageData = {
   cover: RetentionReleaseCoverData;
+  // Per-SOV-line retention released; adds a G703-style page after the cover.
+  lines?: RetentionReleaseDetailLine[];
   lienWaivers: { kind: LienWaiverKind; data: LienWaiverData }[];
 };
 
 export async function exportRetentionBillingPackage(data: RetentionBillingPackageData): Promise<Blob> {
   const sourceBytes = [
     docBytes(buildRetentionReleaseCoverDoc(data.cover)),
+    ...(data.lines && data.lines.length > 0
+      ? [docBytes(buildRetentionReleaseDetailDoc(data.cover, data.lines))]
+      : []),
     ...data.lienWaivers.map((waiver) => docBytes(buildLienWaiverDoc(waiver.data, waiver.kind))),
   ];
   const mergedBytes = await mergePdfSources(sourceBytes);
@@ -102,6 +107,13 @@ export async function regenerateRetentionBillingPackage(release: RetentionReleas
   }
 
   return exportRetentionBillingPackage({
+    lines: audit?.lines.map((l) => ({
+      item: l.item,
+      description: l.description,
+      pctComplete: l.pctComplete,
+      retentionHeld: l.retentionHeld,
+      releaseAmount: l.releaseAmount,
+    })),
     cover: {
       job,
       releaseNumber: release.releaseNumber,

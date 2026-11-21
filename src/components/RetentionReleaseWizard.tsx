@@ -269,12 +269,11 @@ export default function RetentionReleaseWizard({
   useEffect(() => {
     const sel = lineReleases.filter((lr) => lr.selected);
     if (sel.length === 0) return;
-    const allAt100 = sel.every((lr) => lr.line.percentComplete >= 99.9);
-    const allFullRelease = sel.every((lr) => {
-      const v = parseAmt(lr.releaseAmount);
-      return v > 0 && Math.abs(v - lr.line.retention) < 0.01;
-    });
-    setWaiverKind(allAt100 && allFullRelease ? "conditional-final" : "conditional-progress");
+    // Final when this release brings the job's retention held to $0
+    // (everything still held is being released); otherwise partial. The
+    // user can still override on the waiver step.
+    const total = sel.reduce((sum, lr) => sum + parseAmt(lr.releaseAmount), 0);
+    setWaiverKind(total > 0 && total >= remaining - 0.01 ? "conditional-final" : "conditional-progress");
   }, [lineReleases]);
 
   // ─── Derived values ─────────────────────────────────────────────────────────
@@ -349,6 +348,13 @@ export default function RetentionReleaseWizard({
     }
 
     await exportRetentionBillingPackage({
+      lines: selectedLines.map((lr) => ({
+        item: lr.line.item,
+        description: lr.line.description,
+        pctComplete: Math.round(lr.line.percentComplete * 10) / 10,
+        retentionHeld: lr.line.retention,
+        releaseAmount: parseAmt(lr.releaseAmount),
+      })),
       cover: {
         job,
         releaseNumber,

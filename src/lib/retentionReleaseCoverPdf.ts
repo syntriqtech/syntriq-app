@@ -130,3 +130,65 @@ export function buildRetentionReleaseCoverDoc(data: RetentionReleaseCoverData) {
 
   return doc;
 }
+
+export type RetentionReleaseDetailLine = {
+  item: string;
+  description: string;
+  pctComplete: number;
+  retentionHeld: number;
+  releaseAmount: number;
+};
+
+// G703-style continuation page for a retention release: retention released
+// per SOV line. Separate from the pay application's G703 — only shows what
+// this release does, never pay-app billing columns.
+export function buildRetentionReleaseDetailDoc(
+  data: Pick<RetentionReleaseCoverData, "job" | "releaseNumber" | "invoiceDate" | "releasedThrough">,
+  lines: RetentionReleaseDetailLine[]
+) {
+  const doc = new jsPDF({ unit: "pt", format: "letter", orientation: "portrait" });
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(14);
+  doc.setTextColor(NAVY);
+  doc.text("RETENTION RELEASE — CONTINUATION SHEET", MARGIN, 50);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor("#404040");
+  doc.text(
+    `Invoice ${formatRetentionInvoiceNumber(data.job.jobNumber, data.releaseNumber)}  ·  ${data.job.jobName || data.job.jobNumber}`,
+    MARGIN,
+    68
+  );
+  doc.text(
+    `Invoice date ${formatDate(data.invoiceDate)}  ·  Released through ${formatDate(data.releasedThrough)}`,
+    MARGIN,
+    81
+  );
+
+  const totalHeld = lines.reduce((s, l) => s + l.retentionHeld, 0);
+  const totalRelease = lines.reduce((s, l) => s + l.releaseAmount, 0);
+
+  autoTable(doc, {
+    startY: 98,
+    margin: { left: MARGIN, right: MARGIN },
+    head: [["Item", "Description", "% Complete", "Retention Held", "Release $", "Remains"]],
+    body: lines.map((l) => [
+      l.item,
+      l.description,
+      percent(l.pctComplete),
+      currency(l.retentionHeld),
+      currency(l.releaseAmount),
+      currency(l.retentionHeld - l.releaseAmount),
+    ]),
+    foot: [["", "TOTAL", "", currency(totalHeld), currency(totalRelease), currency(totalHeld - totalRelease)]],
+    styles: { fontSize: 8.5, textColor: "#000000", lineColor: BORDER, lineWidth: 0.5 },
+    headStyles: { fillColor: NAVY, textColor: "#ffffff", fontStyle: "bold" },
+    footStyles: { fillColor: "#f3f4f6", textColor: "#000000", fontStyle: "bold" },
+    bodyStyles: { halign: "right" },
+    columnStyles: { 0: { halign: "left" }, 1: { halign: "left" } },
+  });
+
+  return doc;
+}

@@ -156,7 +156,8 @@ async function getNextReleaseNumber(jobId: string): Promise<number> {
     .from("retention_releases")
     .select("release_number")
     .eq("job_id", jobId)
-    .is("deleted_at", null)
+    // Includes cancelled (soft-deleted) releases on purpose, so a cancelled
+    // RET number is never handed out again.
     .order("release_number", { ascending: false })
     .limit(1);
   if (!data || data.length === 0) return 1;
