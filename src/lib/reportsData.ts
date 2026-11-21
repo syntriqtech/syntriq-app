@@ -14,9 +14,8 @@ import {
 } from "@/lib/retentionData";
 
 // ── Report catalog ──────────────────────────────────────────────────────────
-// Config-driven list so Pro-tier reports (WIP schedule, CPA export) can be
-// added later without restructuring the Reports tab — they show here as
-// "coming soon" placeholders and aren't wired to any calculation logic yet.
+// Config-driven list so more reports (e.g. a WIP schedule or CPA export) can
+// be added later without restructuring the Reports tab.
 
 export type ReportTier = "basic" | "pro";
 export type ReportStatus = "available" | "coming_soon";
@@ -54,22 +53,6 @@ export const REPORT_DEFINITIONS: ReportDefinition[] = [
     href: "/reports/retention",
     tier: "basic",
     status: "available",
-  },
-  {
-    id: "wip-schedule",
-    title: "WIP Schedule",
-    description: "Percentage-of-completion schedule for job costing and bonding.",
-    href: "/reports/wip-schedule",
-    tier: "pro",
-    status: "coming_soon",
-  },
-  {
-    id: "cpa-export",
-    title: "CPA Year-End Export",
-    description: "Tax-ready export package for your accountant.",
-    href: "/reports/cpa-export",
-    tier: "pro",
-    status: "coming_soon",
   },
 ];
 

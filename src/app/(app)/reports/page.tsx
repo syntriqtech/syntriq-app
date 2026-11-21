@@ -12,7 +12,7 @@ export default function ReportsPage() {
           <h1 className="text-2xl font-bold text-navy">Reports</h1>
           <InfoTip title="Reports">
             <p>Ready-to-share reports built from your billing, AR and retention data.</p>
-            <p>Press <strong>View report</strong> on one to open it. Reports marked Coming soon aren&apos;t available yet.</p>
+            <p>Press <strong>View report</strong> on one to open it.</p>
           </InfoTip>
         </div>
         <p className="mt-1 text-sm text-gray-500">
@@ -22,9 +22,12 @@ export default function ReportsPage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {REPORT_DEFINITIONS.map((report) => {
-          const isAvailable = report.status === "available";
-          const cardBody = (
-            <>
+          return (
+            <Link
+              key={report.id}
+              href={report.href}
+              className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition-colors hover:border-teal/40 hover:shadow-md"
+            >
               <div className="flex items-start justify-between gap-2">
                 <h2 className="text-base font-semibold text-navy">{report.title}</h2>
                 {report.tier === "pro" && (
@@ -35,33 +38,8 @@ export default function ReportsPage() {
               </div>
               <p className="mt-2 text-sm text-gray-500">{report.description}</p>
               <div className="mt-4 text-sm font-semibold">
-                {isAvailable ? (
-                  <span className="text-teal">View report →</span>
-                ) : (
-                  <span className="text-gray-400">Coming soon</span>
-                )}
+                <span className="text-teal">View report →</span>
               </div>
-            </>
-          );
-
-          if (!isAvailable) {
-            return (
-              <div
-                key={report.id}
-                className="rounded-2xl border border-gray-100 bg-white p-5 opacity-60 shadow-sm"
-              >
-                {cardBody}
-              </div>
-            );
-          }
-
-          return (
-            <Link
-              key={report.id}
-              href={report.href}
-              className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition-colors hover:border-teal/40 hover:shadow-md"
-            >
-              {cardBody}
             </Link>
           );
         })}
